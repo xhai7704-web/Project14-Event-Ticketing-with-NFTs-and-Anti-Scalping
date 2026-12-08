@@ -1,105 +1,105 @@
 # Project 14 – Event Ticketing with NFTs and Anti-Scalping (DS441-A)
 
-Bán vé hòa nhạc / hội thảo dưới dạng **NFT (ERC-721)**. Nhà tổ chức đặt giá và số lượng vé; vé chỉ được bán lại
-với **giá không vượt trần**, mỗi lần bán lại **một phần tiền (royalty) quay về nhà tổ chức**; tại cổng vé được
-**check-in một lần duy nhất**.
+Concert and seminar tickets sold as **NFTs (ERC-721)**. The organizer sets the price and the supply. A ticket can be
+resold only at a **price within the maximum**, every resale sends a **royalty back to the organizer**, and at the gate
+a ticket is **checked in exactly once**.
 
-Công nghệ: Solidity 0.8.24 · Hardhat · OpenZeppelin 5 · Ganache · ethers.js v6 · MetaMask.
+Technology: Solidity 0.8.24 · Hardhat · OpenZeppelin 5 · Ganache · ethers.js v6 · MetaMask.
 
-## 1. Yêu cầu → nơi thực hiện
+## 1. Requirements → where they are implemented
 
-| Yêu cầu của đề | Thực hiện |
+| Requirement from the brief | Implementation |
 |---|---|
-| Smart contract Solidity 0.8.x, deploy lên Ganache bằng Hardhat | `contracts/EventTicketing.sol`, `scripts/deploy.js`, `hardhat.config.js` (network `ganache`) |
-| Organizer đặt giá + số lượng | `createEvent(EventParams)` |
-| Bán lại chỉ tới giá tối đa | `listForResale` kiểm tra `price <= faceValue * maxResaleBps / 10000` (lỗi `PriceAboveCap`) |
-| Royalty về organizer | `buyResale` chia tiền: `royaltyBps` → organizer, phần còn lại → người bán (+ `royaltyInfo` chuẩn EIP-2981) |
-| Cổng: check-in, không dùng 2 lần | `checkIn(tokenId)`, cờ `used`, lỗi `TicketAlreadyUsed` |
-| Events cho mọi thay đổi trạng thái | `EventCreated, SalesStatusChanged, TicketPurchased, TicketListed, ListingCancelled, TicketResold, TicketCheckedIn, Withdrawn` (+ `Transfer`, `RoleGranted` của OZ) |
-| Access control | `AccessControl`: `ORGANIZER_ROLE`, `GATE_ROLE`, `DEFAULT_ADMIN_ROLE`; chỉ organizer của sự kiện mới tạm dừng bán |
-| Test tự động ≥ 3 trường hợp lỗi | `test/EventTicketing.test.js`: 9 test chức năng + **12 test lỗi** + 1 benchmark gas = **22 test** |
-| Front-end ethers.js + MetaMask nối Ganache | `frontend/index.html`, `frontend/app.js` |
-| Đo gas + giải thích 1 tối ưu | `scripts/e2e-gas.js` → `docs/gas-report.md`; `contracts/bench/StorageBench.sol`; mục 6 của `docs/REPORT.md` |
-| Source + README + test results + report 4–6 trang + demo 10 phút | repo này, `docs/test-results.txt`, `docs/REPORT.docx` / `.pdf`, kịch bản demo ở mục 7 của report |
+| Solidity 0.8.x smart contract, deployed to Ganache with Hardhat | `contracts/EventTicketing.sol`, `scripts/deploy.js`, `hardhat.config.js` (network `ganache`) |
+| Organizer sets price and supply | `createEvent(EventParams)` |
+| Resale only up to a maximum price | `listForResale` checks `price <= faceValue * maxResaleBps / 10000` (error `PriceAboveCap`) |
+| Royalty goes back to the organizer | `buyResale` splits the payment: `royaltyBps` → organizer, the rest → seller (+ `royaltyInfo`, standard EIP-2981) |
+| Gate: check-in, no second use | `checkIn(tokenId)`, `used` flag, error `TicketAlreadyUsed` |
+| Events for every important state change | `EventCreated, SalesStatusChanged, TicketPurchased, TicketListed, ListingCancelled, TicketResold, TicketCheckedIn, Withdrawn` (+ OpenZeppelin's `Transfer`, `RoleGranted`) |
+| Access control | `AccessControl`: `ORGANIZER_ROLE`, `GATE_ROLE`, `DEFAULT_ADMIN_ROLE`; only an event's own organizer can pause its sales |
+| Automated tests, at least 3 failure cases | `test/EventTicketing.test.js`: 9 functional tests + **12 failure tests** + 1 gas benchmark = **22 tests** |
+| Front end with ethers.js + MetaMask connected to Ganache | `frontend/index.html`, `frontend/app.js` |
+| Gas measurement + explain 1 optimization | `scripts/e2e-gas.js` → `docs/gas-report.md`; `contracts/bench/StorageBench.sol`; section 6 of `docs/REPORT.md` |
+| Source + README + test results + 4–6 page report + 10 minute demo | this repository, `docs/test-results.txt`, `docs/REPORT.docx` / `.pdf` (English; Vietnamese version: `REPORT_VI.*`), demo script in section 7 of the report |
 
-## 2. Cài đặt (VS Code)
+## 2. Setup (VS Code)
 
-Yêu cầu: **Node.js 20 LTS** (hoặc 18/22), VS Code, MetaMask (extension trình duyệt), Ganache (GUI hoặc CLI).
+Requirements: **Node.js 20 LTS** (or 18/22), VS Code, MetaMask (browser extension), Ganache (GUI or CLI).
 
 ```bash
 npm install
 ```
 
-### Chạy Ganache
+### Run Ganache
 
-* **Ganache CLI (có sẵn trong dự án):** `npm run ganache` → RPC `http://127.0.0.1:7545`, chain ID `1337`.
-* **Ganache GUI:** tạo workspace, đặt *Server → Port 7545*, *Chain ID 1337*.
-  Nếu GUI dùng cổng/chain khác: đặt biến môi trường `GANACHE_URL` và `GANACHE_CHAIN_ID` (xem `hardhat.config.js`).
+* **Ganache CLI (included in the project):** `npm run ganache` → RPC `http://127.0.0.1:7545`, chain ID `1337`.
+* **Ganache GUI:** create a workspace and set *Server → Port 7545*, *Chain ID 1337*.
+  If the GUI uses a different port or chain ID, set the environment variables `GANACHE_URL` and `GANACHE_CHAIN_ID` (see `hardhat.config.js`).
 
-### Biên dịch, test, deploy
+### Compile, test, deploy
 
 ```bash
 npm run compile
-npm test                 # 22 test chạy trên mạng Hardhat trong bộ nhớ
-npm run test:gas         # kèm bảng gas của hardhat-gas-reporter -> docs/gas-reporter-output.txt
+npm test                 # 22 tests, run on the in-memory Hardhat network
+npm run test:gas         # also prints the hardhat-gas-reporter table -> docs/gas-reporter-output.txt
 
-npm run deploy           # deploy lên Ganache, ghi frontend/contract.json (địa chỉ + ABI)
-npm run seed             # (tuỳ chọn) tạo 2 sự kiện mẫu + vài vé
-npm run e2e              # kịch bản đầy đủ trên Ganache + đo gas -> docs/gas-report.md
+npm run deploy           # deploy to Ganache, write frontend/contract.json (address + ABI)
+npm run seed             # (optional) create 2 sample events + a few tickets
+npm run e2e              # full scenario on Ganache + gas measurement -> docs/gas-report.md
 ```
 
-> Test dùng `loadFixture` và tua thời gian (`time.increaseTo`) nên chạy trên mạng Hardhat; `npm run e2e`
-> chạy cùng các chức năng chính (kèm 4 trường hợp lỗi) trực tiếp trên Ganache.
+> The tests use `loadFixture` and time travel (`time.increaseTo`), so they run on the Hardhat network.
+> `npm run e2e` runs the same main functions (plus 4 failure cases) directly on Ganache.
 
-### Chạy front-end
+### Run the front end
 
 ```bash
 npm run frontend         # http://127.0.0.1:3000
 ```
 
-Cấu hình MetaMask (trang web sẽ tự đề nghị thêm/chuyển mạng, hoặc làm tay):
+MetaMask configuration (the web page offers to add or switch the network automatically, or do it by hand):
 
-| Trường | Giá trị |
+| Field | Value |
 |---|---|
 | Network name | Ganache Local |
 | RPC URL | `http://127.0.0.1:7545` |
 | Chain ID | `1337` |
 | Currency | ETH |
 
-Import tài khoản Ganache vào MetaMask bằng *private key*. Vai trò sau khi `npm run deploy`:
+Import Ganache accounts into MetaMask with their *private keys*. Roles after `npm run deploy`:
 
-| Tài khoản Ganache | Vai trò |
+| Ganache account | Role |
 |---|---|
 | #0 | deployer = admin + organizer + gate |
 | #1 | gate staff (`GATE_ROLE`) |
-| #2, #3… | người mua / người bán lại |
+| #2, #3… | buyers / resellers |
 
-Có thể cấp thêm vai trò trong tab **Organizer** (chỉ admin).
+More roles can be granted in the **Organizer** tab (admin only).
 
-## 3. Sự cố thường gặp
+## 3. Troubleshooting
 
-* **`HH502`/lỗi tải compiler** (mạng chặn `binaries.soliditylang.org`): dùng compiler JS đi kèm  
+* **`HH502` / compiler download error** (network blocks `binaries.soliditylang.org`): use the bundled JS compiler  
   macOS/Linux: `USE_SOLCJS=1 npx hardhat compile` · PowerShell: `$env:USE_SOLCJS=1; npx hardhat compile` · CMD: `set USE_SOLCJS=1`
-* **MetaMask báo nonce/giao dịch kẹt sau khi khởi động lại Ganache:** *Settings → Advanced → Clear activity tab data*.
-* **Trang báo “No contract at the saved address”:** Ganache đã reset → chạy lại `npm run deploy`.
-* **Ganache CLI cảnh báo `µWS`:** vô hại, tự dùng bản NodeJS thay thế.
+* **MetaMask shows a nonce error or a stuck transaction after restarting Ganache:** *Settings → Advanced → Clear activity tab data*.
+* **The page says “No contract at the saved address”:** Ganache was reset → run `npm run deploy` again.
+* **Ganache CLI prints a `µWS` warning:** harmless, it falls back to the NodeJS implementation.
 
-## 4. Cấu trúc thư mục
+## 4. Project structure
 
 ```
-contracts/EventTicketing.sol      hợp đồng chính (ERC-721 + AccessControl)
-contracts/bench/StorageBench.sol  benchmark tối ưu gas (packed vs unpacked)
-test/EventTicketing.test.js       22 test
+contracts/EventTicketing.sol      main contract (ERC-721 + AccessControl)
+contracts/bench/StorageBench.sol  gas optimization benchmark (packed vs unpacked)
+test/EventTicketing.test.js       22 tests
 scripts/deploy.js | seed.js | e2e-gas.js
 frontend/index.html | app.js | ethers.umd.min.js
 docs/REPORT.md|.docx|.pdf  test-results.txt  gas-report.md  gas-reporter-output.txt
 ```
 
-## 5. Quy tắc chống đầu cơ vé (tóm tắt)
+## 5. Anti-scalping rules (summary)
 
-1. Giới hạn số vé / ví khi bán sơ cấp (`maxPerWallet`).
-2. Giá bán lại ≤ `maxResaleBps` × giá gốc.
-3. **Chặn `transferFrom` / `safeTransferFrom`** – vé chỉ đổi chủ qua `buyTicket` hoặc `buyResale`, nên không thể
-   “bán chui” ngoài sàn với giá cao.
-4. Royalty cho nhà tổ chức trên mỗi lần bán lại.
-5. Vé đã check-in không thể niêm yết/bán lại; sau giờ bắt đầu sự kiện, không mua bán được nữa.
+1. Per-wallet ticket limit in the primary sale (`maxPerWallet`).
+2. Resale price ≤ `maxResaleBps` × face value.
+3. **`transferFrom` / `safeTransferFrom` are blocked.** A ticket changes owner only through `buyTicket` or `buyResale`,
+   so nobody can make a secret off-market deal at a high price.
+4. A royalty to the organizer on every resale.
+5. A checked-in ticket cannot be listed or resold, and nothing can be bought or sold after the event start time.
