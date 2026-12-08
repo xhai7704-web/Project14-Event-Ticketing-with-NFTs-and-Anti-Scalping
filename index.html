@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gatepass – NFT event tickets</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ground: #e9edf5; --stock: #ffffff; --ink: #14183a; --muted: #5b6285;
+      --accent: #3d3bf3; --accent-ink: #ffffff; --line: #c9cfe3;
+      --ok: #1f8a5b; --bad: #d9381e; --warn: #b7791f;
+      --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+      --body: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --ground: #0f1226; --stock: #1a1e3d; --ink: #eceffd; --muted: #9aa2cc;
+              --accent: #8b8bff; --accent-ink: #0f1226; --line: #323867; --ok: #4cc795; --bad: #ff7a63; --warn: #e5b04f; }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body { background: var(--ground); color: var(--ink); font: 400 16px/1.5 var(--body); min-height: 100vh; }
+    h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: -0.01em; }
+    button, input, select { font: inherit; color: inherit; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+    .bar { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between;
+           padding: 14px clamp(16px, 4vw, 40px); background: var(--ink); color: var(--ground); }
+    @media (prefers-color-scheme: dark) { .bar { background: #07091a; color: #eceffd; } }
+    .brand { font: 700 26px var(--display); letter-spacing: -0.02em; }
+    .brand small { font: 500 13px var(--body); opacity: .7; margin-left: 10px; letter-spacing: 0; }
+    .wallet { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 14px; }
+    .pill { border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
+    .pill.ok { border-color: #4cc795; } .pill.bad { border-color: #ff7a63; }
+
+    .btn { border: 0; border-radius: 8px; padding: 9px 16px; background: var(--accent); color: var(--accent-ink);
+           font-weight: 600; cursor: pointer; }
+    .btn:hover:not(:disabled) { filter: brightness(1.1); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn.ghost { background: transparent; color: inherit; border: 1.5px solid currentColor; }
+    .btn.small { padding: 6px 12px; font-size: 14px; }
+
+    nav.tabs { display: flex; gap: 4px; padding: 0 clamp(16px, 4vw, 40px); border-bottom: 1.5px solid var(--line);
+               background: var(--stock); overflow-x: auto; }
+    nav.tabs button { background: none; border: 0; padding: 14px 16px; cursor: pointer; color: var(--muted); font-weight: 500;
+                      border-bottom: 3px solid transparent; margin-bottom: -1.5px; white-space: nowrap; }
+    nav.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+
+    main { padding: 28px clamp(16px, 4vw, 40px) 80px; max-width: 1100px; margin: 0 auto; }
+    .head { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+    .head h2 { font-size: 30px; }
+    .head p { margin: 4px 0 0; color: var(--muted); max-width: 60ch; }
+    .grid { display: grid; gap: 18px; }
+    .empty { padding: 36px; border: 2px dashed var(--line); border-radius: 14px; color: var(--muted); text-align: center; }
+
+    /* The ticket: a main body and a stub, split by a perforation with two punched notches. */
+    .ticket { position: relative; display: grid; grid-template-columns: 1fr 190px; background: var(--stock);
+              border-radius: 14px; border: 1.5px solid var(--line); }
+    .ticket::before, .ticket::after { content: ""; position: absolute; right: 175px; width: 28px; height: 28px; border-radius: 50%;
+              background: var(--ground); border: 1.5px solid var(--line); }
+    .ticket::before { top: -15px; clip-path: inset(50% 0 0 0); } .ticket::after { bottom: -15px; clip-path: inset(0 0 50% 0); }
+    .ticket .body { padding: 20px 22px; }
+    .ticket .stub { padding: 20px 18px; border-left: 2px dashed var(--line); display: flex; flex-direction: column;
+                    justify-content: space-between; gap: 12px; }
+    .ticket h3 { font-size: 24px; line-height: 1.15; }
+    .meta { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 14px; }
+    .meta b { color: var(--ink); font-weight: 600; }
+    .price { font: 700 28px var(--display); }
+    .price small { font: 500 13px var(--body); color: var(--muted); display: block; }
+    .bar-supply { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 12px; }
+    .bar-supply i { display: block; height: 100%; background: var(--accent); }
+    .tag { display: inline-block; font-size: 13px; font-weight: 600; padding: 2px 10px; border-radius: 999px; border: 1.5px solid currentColor; }
+    .tag.ok { color: var(--ok); } .tag.bad { color: var(--bad); } .tag.warn { color: var(--warn); } .tag.muted { color: var(--muted); }
+    .ticket.used .body { opacity: .55; }
+    .ticket.used h3::after { content: "USED"; margin-left: 12px; font: 700 14px var(--display); color: var(--bad);
+                             border: 2px solid var(--bad); padding: 1px 8px; border-radius: 4px; transform: rotate(-6deg); display: inline-block; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+    .field input, .field select { padding: 9px 11px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--ground); color: var(--ink); min-width: 0; }
+    .panel { background: var(--stock); border: 1.5px solid var(--line); border-radius: 14px; padding: 22px; }
+    .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; align-items: end; }
+    .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 500; }
+    #toasts { position: fixed; right: 16px; bottom: 16px; display: grid; gap: 8px; z-index: 10; max-width: min(420px, calc(100vw - 32px)); }
+    .toast { background: var(--ink); color: var(--ground); padding: 12px 16px; border-radius: 10px; font-size: 14px; border-left: 5px solid var(--accent); }
+    @media (prefers-color-scheme: dark) { .toast { background: #eceffd; color: #0f1226; } }
+    .toast.bad { border-left-color: var(--bad); } .toast.ok { border-left-color: var(--ok); }
+    @media (max-width: 640px) {
+      .ticket { grid-template-columns: 1fr; }
+      .ticket .stub { border-left: 0; border-top: 2px dashed var(--line); }
+      .ticket::before, .ticket::after { display: none; }
+    }
+    @media (prefers-reduced-motion: no-preference) { .btn { transition: filter .15s; } }
+  </style>
+</head>
+<body>
+  <header class="bar">
+    <div class="brand">Gatepass<small>NFT tickets with a price ceiling</small></div>
+    <div class="wallet" id="wallet"></div>
+  </header>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+  <main id="view" aria-live="polite"></main>
+  <div id="toasts" role="status"></div>
+
+  <script src="ethers.umd.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

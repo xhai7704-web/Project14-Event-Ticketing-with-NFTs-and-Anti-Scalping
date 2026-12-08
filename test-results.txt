@@ -1,0 +1,35 @@
+
+
+  EventTicketing
+    Main functions
+      ✔ creates an event with the organizer's price and supply and emits EventCreated (689ms)
+      ✔ mints an NFT ticket on purchase, emits TicketPurchased and credits the organizer
+      ✔ lists a ticket at or below the cap and emits TicketListed
+      ✔ resells a ticket: buyer gets the NFT, seller gets price minus royalty, organizer gets the royalty
+      ✔ cancels a listing and emits ListingCancelled
+      ✔ checks a ticket in at the gate exactly once (emits TicketCheckedIn)
+      ✔ lets the organizer and the royalty receiver withdraw their balance (emits Withdrawn)
+      ✔ lets the organizer pause sales (emits SalesStatusChanged)
+      ✔ serves on-chain metadata and EIP-2981 royalty info
+    Failure cases (require / revert)
+      ✔ FAIL 1: rejects a purchase with the wrong payment
+      ✔ FAIL 2: rejects a purchase when the event is sold out
+      ✔ FAIL 3: enforces the per-wallet purchase limit (anti-bot)
+      ✔ FAIL 4: rejects listing above the maximum resale price (anti-scalping)
+      ✔ FAIL 5: blocks plain ERC-721 transfers (no off-market side deals)
+      ✔ FAIL 6: a ticket cannot be checked in twice
+      ✔ FAIL 7: only gate staff or the organizer can check in
+      ✔ FAIL 8: only an ORGANIZER_ROLE account can create events (access control)
+      ✔ FAIL 9: only the ticket owner can list; a used ticket cannot be listed or resold
+      ✔ FAIL 10: cannot buy an unlisted ticket, your own ticket, or pay the wrong resale price
+      ✔ FAIL 11: no sale or resale once the event has started; no sale when paused
+      ✔ FAIL 12: invalid event parameters, unknown event, empty withdraw
+
+  Gas optimization benchmark (storage packing)
+      createEvent  unpacked=201095  packed=66630  saved=134465
+      sold += 1    unpacked=43727  packed=26914  saved=16813
+    ✔ packed struct is cheaper than one-slot-per-field struct
+
+
+  22 passing (850ms)
+
